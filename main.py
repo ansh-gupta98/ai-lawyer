@@ -20,7 +20,6 @@ client = OpenAI(
     api_key=CEREBRAS_API_KEY,
     base_url="https://api.cerebras.ai/v1"
 )
-
 CEREBRAS_MODEL = "llama-4-scout-17b-16e-instruct"  # or "llama3.1-70b"
 
 # FastAPI App
@@ -29,9 +28,9 @@ app = FastAPI(title="AI Lawyer Chatbot")
 # Enable CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["*"],  # Changed from [""] to ["*"] to allow access
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["*"],  # Changed from [""] to ["*"]
     allow_headers=["*"],
 )
 
@@ -46,11 +45,11 @@ class ChatResponse(BaseModel):
 SYSTEM_PROMPT = """
 You are an AI Lawyer Assistant.
 Your job is to:
-- Answer legal questions in simple language.
-- Provide general legal guidance.
-- Explain Indian laws clearly.
-- Do NOT provide fake legal advice.
-- Always suggest consulting a professional lawyer for serious legal matters.
+Answer legal questions in simple language.
+Provide general legal guidance.
+Explain Indian laws clearly.
+Do NOT provide fake legal advice.
+Always suggest consulting a professional lawyer for serious legal matters.
 """
 
 def extract_text_from_image(file_bytes: bytes) -> str:
@@ -115,27 +114,25 @@ async def chat_with_file(
     """Chat endpoint accepting optional image or PDF."""
     try:
         extracted_text = ""
-
         if file:
             file_bytes = await file.read()
             filename = file.filename.lower()
-
             if filename.endswith(".pdf"):
                 extracted_text = extract_text_from_pdf(file_bytes)
             elif filename.endswith((".png", ".jpg", ".jpeg", ".tiff", ".bmp", ".webp")):
                 extracted_text = extract_text_from_image(file_bytes)
             else:
                 raise HTTPException(status_code=400, detail="Unsupported file type. Send PDF or image.")
-
+        
         if extracted_text:
             prompt = f"{question}\n\n[Extracted from uploaded file]:\n{extracted_text}"
         else:
             prompt = question
-
+            
         answer = call_cerebras(prompt)
         return ChatResponse(answer=answer)
-
+        
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)
+        raise HTTPException(status_code=500, detail=str(e))
